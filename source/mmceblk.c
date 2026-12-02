@@ -161,8 +161,11 @@ static bool __mmce_readSectors(DISC_INTERFACE* disc, sec_t sector, sec_t numSect
             EXI_RegisterEXICallback(chan, NULL);
             return false;
         }
+        /* The FlipperMCE starts its transfer after the third command byte:
+         * an immediate read right away gets a leading 0xFF (data shifted by
+         * one byte). DMA readers are slow enough without the pause. */
         if (!EXI_ImmEx(chan, cmd, 3, EXI_WRITE)
-            || !EXI_ImmEx(chan, ptr, MMCE_PAGE_SIZE512, EXI_READ)) {
+            || (udelay(10), !EXI_ImmEx(chan, ptr, MMCE_PAGE_SIZE512, EXI_READ))) {
             EXI_Deselect(chan);
             EXI_Unlock(chan);
             EXI_RegisterEXICallback(chan, NULL);
