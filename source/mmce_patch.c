@@ -153,12 +153,10 @@ void patch_end(void) {
 
 /* The memory card status byte as the patch's card_busy() reads it */
 static u8 card_status(void) {
-    select_device((exi_cpr & ~7) | EXI_SPEED_16MHZ);
-    immediate_write(0x83000000, 2);
-    exi_regs[3] = 1;
-    while (exi_regs[3] & 1);
-    const u8 status = exi_regs[4] >> 24;
-    deselect_device();
+    exi_selectcard();
+    exi_imm_write(0x83000000, 2);
+    const u8 status = exi_imm_read(1);
+    exi_deselect();
     return status;
 }
 
@@ -178,8 +176,8 @@ static void dump_state(u32 lba, u32 pos, u32 length, u32 got) {
     printf("  STALL path: start_request retries %lu, " READY_EVENT " %lu since issue; patch irq mask %08lx; "
            "int_mask=%d ready=%d card status %02x\n",
            (unsigned long)(alarm_count(start_request) - retries_at_issue),
-           (unsigned long)(ready_events() - polls_at_issue), (unsigned long)patch_mask, (int)(csr & EXI_READY_MASK),
-           (int)!!(csr & EXI_READY), card_status());
+           (unsigned long)(ready_events() - polls_at_issue), (unsigned long)patch_mask, (int)!!(csr & 0x1),
+           (int)!!(csr & 0x2), card_status());
     printf("  STALL lba %08lx pos %lu len %lu (got %lu): active=%d transferred=%u locked=%d dma=%d cache=%d "
            "csr=%08lx len=%08lx cr=%08lx\n",
            (unsigned long)lba, (unsigned long)pos, (unsigned long)length, (unsigned long)got,
